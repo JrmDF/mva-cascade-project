@@ -6,8 +6,8 @@ from dataclasses import dataclass
 import numpy as np
 import stim
 
-from base import Code, Op, Schedule
-from noise import KIND, append, apply_noise, map_instructions
+from .base import Code, Op, Schedule
+from .noise import KIND, append, apply_noise, map_instructions
 
 
 @dataclass(frozen=True, eq=False)

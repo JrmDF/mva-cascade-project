@@ -20,7 +20,7 @@ from collections.abc import Callable
 import numpy as np
 import stim
 
-NOISE_MODELS = ("depolarizing")
+NOISE_MODELS = ("depolarizing", )
 
 _ANNOTATIONS = ("TICK", "DETECTOR", "OBSERVABLE_INCLUDE", "QUBIT_COORDS", "SHIFT_COORDS")
 _FLIP = {"R": "X_ERROR", "M": "X_ERROR", "RX": "Z_ERROR", "MX": "Z_ERROR"}
@@ -89,29 +89,6 @@ def _depolarizing(p: float, num_data: int) -> Rule:
                 out.append(inst)
             case name:
                 raise ValueError(f"The depolarizing model has no rule for {name}")
-
-    return rule
-
-
-def _per_qubit(multipliers: np.ndarray) -> Rule:
-    """Scale each qubit's error rates by its multiplier, capped at 0.5.
-
-    A DEPOLARIZE2 on qubits (a, b) scales by sqrt(m_a * m_b).
-    """
-
-    def rule(out: stim.Circuit, inst: stim.CircuitInstruction) -> None:
-        if inst.name not in ("DEPOLARIZE1", "DEPOLARIZE2", "X_ERROR", "Z_ERROR"):
-            out.append(inst)
-            return
-        (p,) = inst.gate_args_copy()
-        q = _qubits(inst)
-        if inst.name == "DEPOLARIZE2":
-            for a, b in zip(q[::2], q[1::2]):
-                g = float(np.sqrt(float(multipliers[a]) * float(multipliers[b])))
-                append(out, "DEPOLARIZE2", [a, b], min(p * g, 0.5))
-        else:
-            for a in q:
-                out.append(inst.name, [a], min(p * float(multipliers[a]), 0.5))
 
     return rule
 

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-from base import Schedule
-from gf2 import independent_rows
+from .base import Schedule
+from .gf2 import independent_rows
 
 _CACHE_DIR = Path(__file__).parent / "cache"
 
