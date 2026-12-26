@@ -12,7 +12,7 @@ class Step(nn.Module):
 
         self.conv = StencilConv(neighbors, channels, pad)
         self.norm = nn.BatchNorm1d(channels)
-        self.up = nn.Linear(channels, 2 * channels, bias=False)
+        self.up = nn.Linear(channels, 2 * channels, bias=True)
         self.down = nn.Linear(2 * channels, channels, bias=False)
 
     def forward(self, x):
