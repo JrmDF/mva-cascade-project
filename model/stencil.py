@@ -36,6 +36,9 @@ class StencilConv(nn.Module):
 
     def forward(self, x):
 
+        if torch.is_autocast_enabled(x.device.type):
+            x = x.to(torch.get_autocast_dtype(x.device.type))
+            
         x = F.pad(x, (0, 0, 0, 0, self.pad, self.pad))
         h = x[:, :, self.neighbors]                     # (B, 7, 72, 6, C)
         h = torch.cat([h[:, :-1], h[:, 1:]], dim=3)     # (B, 6, 72, 12, C)
