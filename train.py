@@ -41,7 +41,6 @@ CHANNELS = args.channels
 DEPTH = args.depth
 BATCH_SIZE = args.batch_size
 NUM_STEPS = args.steps
-WARMUP_STEPS = args.warmup_steps
 LEARNING_RATE = args.lr
 SEED = args.seed
 LOG_EVERY = args.log_every
@@ -86,6 +85,8 @@ model = Decoder(code=CODE, channels=CHANNELS, depth=DEPTH).to(DEVICE)
 ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(0.999), use_buffers=True)
 optim = AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=0.01)
 scaler = torch.amp.GradScaler(DEVICE.type, enabled=USE_CUDA and not HAS_BF16)
+if USE_CUDA:
+    model.compile()
 
 # configuring load and save
 CKPT = Path(OUT) / "last.pt"
@@ -137,9 +138,6 @@ for step in range(start_step, NUM_STEPS):
     # exponential moving average
     if step >= HOLD + RAMP:
         ema.update_parameters(model)
-
-    if USE_CUDA:
-        model.compile()
 
     # saving model
     if (step + 1) % SAVE_EVERY == 0 or step + 1 == NUM_STEPS:
