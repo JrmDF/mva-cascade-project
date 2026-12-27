@@ -26,7 +26,6 @@ parser.add_argument("--channels", type=int, default=16)
 parser.add_argument("--depth", type=int, default=3)
 parser.add_argument("--batch-size", type=int, default=128)
 parser.add_argument("--steps", type=int, default=80000)
-parser.add_argument("--warmup-steps", type=int, default=1000)
 parser.add_argument("--lr", type=float, default=3e-3)
 parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--log-every", type=int, default=50)
@@ -51,6 +50,7 @@ OUT = Path(args.out or f"runs/{args.code}_p{args.p}_c{args.channels}_d{args.dept
 
 HOLD = NUM_STEPS // 100
 RAMP = HOLD
+WARMUP_STEPS = HOLD // 2
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 USE_CUDA = DEVICE.type == "cuda"
 HAS_BF16 = USE_CUDA and torch.cuda.is_bf16_supported(including_emulation=False)
