@@ -138,6 +138,9 @@ for step in range(start_step, NUM_STEPS):
     if step >= HOLD + RAMP:
         ema.update_parameters(model)
 
+    if USE_CUDA:
+        model.compile()
+
     # saving model
     if (step + 1) % SAVE_EVERY == 0 or step + 1 == NUM_STEPS:
         save_checkpoint(CKPT, step + 1, launch, model, ema, optim, config)
