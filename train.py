@@ -52,6 +52,9 @@ OUT = Path(args.out or f"runs/{args.code}_p{args.p}_c{args.channels}_d{args.dept
 HOLD = NUM_STEPS // 100
 RAMP = HOLD
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+USE_CUDA = DEVICE.type == "cuda"
+HAS_BF16 = USE_CUDA and torch.cuda.is_bf16_supported(including_emulation=False)
+AMP_DTYPE = torch.bfloat16 if HAS_BF16 else torch.float16
 
 
 # lr scheduler
@@ -82,7 +85,7 @@ loader = DataLoader(dataset, batch_size=None)
 model = Decoder(code=CODE, channels=CHANNELS, depth=DEPTH).to(DEVICE)
 ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(0.999), use_buffers=True)
 optim = AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=0.01)
-scheduler = torch.optim.lr_scheduler.LambdaLR(optim, lr_lambda = lambda step: cosine_schedule(step, warmup_steps=WARMUP_STEPS, max_steps=NUM_STEPS, peak=LEARNING_RATE))
+scaler = torch.amp.GradScaler(DEVICE.type, enabled=USE_CUDA and not HAS_BF16)
 
 # configuring load and save
 CKPT = Path(OUT) / "last.pt"
@@ -115,7 +118,7 @@ for step in range(start_step, NUM_STEPS):
     y = y.to(DEVICE).float()
 
     # forward pass
-    with torch.autocast(DEVICE.type, dtype=torch.bfloat16, enabled=DEVICE.type == "cuda"):
+    with torch.autocast(DEVICE.type, dtype=AMP_DTYPE, enabled=USE_CUDA):
         logits = model(x)
     logits = logits.float()
     loss = F.binary_cross_entropy_with_logits(logits, y)
@@ -125,9 +128,11 @@ for step in range(start_step, NUM_STEPS):
 
     # backward pass
     optim.zero_grad()
-    loss.backward()
-    _ = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
-    optim.step()
+    scaler.scale(loss).backward()
+    scaler.unscale_(optim)
+    torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+    scaler.step(optim)
+    scaler.update()
 
     # exponential moving average
     if step >= HOLD + RAMP:
