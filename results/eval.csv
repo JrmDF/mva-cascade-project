@@ -1,0 +1,7 @@
+decoder,train_code,p_train,step,code,rounds,p_test,seed,shots,failures
+bposd_it100_cs10,,,,bb72,6,0.007,123456,2048,521
+bposd_it100_cs10,,,,bb72,6,0.0055,123456,6144,524
+bposd_it100_cs10,,,,bb72,6,0.004,123456,26624,423
+bposd_it100_cs10,,,,bb72,6,0.003,123456,100352,409
+bposd_it100_cs10,,,,bb72,6,0.002,123456,540672,400
+bposd_it100_cs10,,,,bb72,6,0.001,123456,1001472,45
