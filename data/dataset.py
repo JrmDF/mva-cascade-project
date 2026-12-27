@@ -27,18 +27,24 @@ class SyndromeDataset(IterableDataset):
         self.p = p
         self.batch_size = batch_size
         self.seed = seed
-        self.circuit = memory(code, rounds, "depolarizing", p)
 
     def __iter__(self):
 
         info = get_worker_info()
         worker = 0 if info is None else info.id
-        sample = self.circuit.sampler(1000 * self.seed + worker)
+        current_p, builds = None, 0
 
         while True:
-            events, flips = sample(self.batch_size)
-            x = torch.from_numpy(to_frames(events, self.circuit.detector_coords, self.code))
-            y = torch.from_numpy(flips)
 
+            if self.p != current_p:
+                current_p = self.p
+                circuit = memory(self.code, self.rounds, "depolarizing", current_p)
+                sample = circuit.sampler(1_000_000 * self.seed + 1000 * worker + builds)
+                builds += 1
+            
+            events, flips = sample(self.batch_size)
+            x = torch.from_numpy(to_frames(events, circuit.detector_coords, self.code))
+            y = torch.from_numpy(flips)
+            
             yield x, y
 
