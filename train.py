@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import argparse
 import math
+import time
 import os
 
 
@@ -25,9 +26,7 @@ parser.add_argument("--channels", type=int, default=16)
 parser.add_argument("--depth", type=int, default=3)
 parser.add_argument("--batch-size", type=int, default=128)
 parser.add_argument("--steps", type=int, default=80000)
-parser.add_argument("--warmump-steps", type=int, default=1000)
-parser.add_argument("--max-steps", type=int, default=50000)
-parser.add_argument("--steps", type=int, default=80000)
+parser.add_argument("--warmup-steps", type=int, default=1000)
 parser.add_argument("--lr", type=float, default=3e-3)
 parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--log-every", type=int, default=50)
@@ -44,7 +43,6 @@ DEPTH = args.depth
 BATCH_SIZE = args.batch_size
 NUM_STEPS = args.steps
 WARMUP_STEPS = args.warmup_steps
-MAX_STEPS = args.max_steps
 LEARNING_RATE = args.lr
 SEED = args.seed
 LOG_EVERY = args.log_every
@@ -77,7 +75,6 @@ def noise_rate_curriculum(step, p_start, p_target, hold, ramp, levels=20):
 
 torch.manual_seed(SEED)
 np.random.seed(SEED)
-torch.set_num_threads(os.cpu_count() or 1)
 
 # Initializations
 dataset = SyndromeDataset(CODE, rounds=CODE.d, p=NOISE_RATE, batch_size=BATCH_SIZE, seed=SEED)
@@ -85,11 +82,11 @@ loader = DataLoader(dataset, batch_size=None)
 model = Decoder(code=CODE, channels=CHANNELS, depth=DEPTH).to(DEVICE)
 ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(0.999), use_buffers=True)
 optim = AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=0.01)
-scheduler = torch.optim.lr_scheduler.LambdaLR(optim, lr_lambda = lambda step: cosine_schedule(step, warmup_steps=WARMUP_STEPS, max_steps=MAX_STEPS, peak=LEARNING_RATE))
+scheduler = torch.optim.lr_scheduler.LambdaLR(optim, lr_lambda = lambda step: cosine_schedule(step, warmup_steps=WARMUP_STEPS, max_steps=NUM_STEPS, peak=LEARNING_RATE))
 
 # configuring load and save
 CKPT = Path(OUT) / "last.pt"
-config = dict(code="bb72", channels=CHANNELS, depth=DEPTH, p=NOISE_RATE, steps=NUM_STEPS, seed=SEED)
+config = vars(args)
 
 start_step, launch = 0, 0
 if CKPT.exists():
@@ -102,9 +99,15 @@ data = iter(loader)
 # Training loop
 model.train()
 running_loss = running_fail = 0
+t0 = time.time()
 for step in range(start_step, NUM_STEPS):
 
-    dataset.p = noise_rate_curriculum(step, 0.1 * NOISE_RATE, NOISE_RATE, HOLD, RAMP)
+    # updating learning rate
+    for group in optim.param_groups:
+        group["lr"] = cosine_schedule(step, WARMUP_STEPS, NUM_STEPS, LEARNING_RATE)
+
+    # updating noise rate
+    dataset.p = noise_rate_curriculum(step, P_START, NOISE_RATE, HOLD, RAMP)
     x, y = next(data)
 
     # conversion
@@ -112,7 +115,9 @@ for step in range(start_step, NUM_STEPS):
     y = y.to(DEVICE).float()
 
     # forward pass
-    logits = model(x)
+    with torch.autocast(DEVICE.type, dtype=torch.bfloat16, enabled=DEVICE.type == "cuda"):
+        logits = model(x)
+    logits = logits.float()
     loss = F.binary_cross_entropy_with_logits(logits, y)
     fail = ((logits > 0) != y.bool()).any(dim=1).float().mean()
     running_loss += loss.detach() / LOG_EVERY
@@ -123,7 +128,6 @@ for step in range(start_step, NUM_STEPS):
     loss.backward()
     _ = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
     optim.step()
-    scheduler.step()
 
     # exponential moving average
     if step >= HOLD + RAMP:
@@ -135,5 +139,8 @@ for step in range(start_step, NUM_STEPS):
 
     # printing loss evolution 
     if (step + 1) % LOG_EVERY == 0:
-        print(f"STEP {step + 1} | Loss: {running_loss.item():.4f} | Failure rate: {running_fail.item():.4f}")
+        loss_value, fail_value = running_loss.item(), running_fail.item()
+        speed = LOG_EVERY * BATCH_SIZE / (time.time() - t0)
+        t0 = time.time()
+        print(f"STEP {step + 1} | p: {dataset.p:.4f} | Loss: {loss_value:.4f} | Failure rate: {fail_value:.4f} | {speed:.0f} shots/s")
         running_loss = running_fail = 0.0
