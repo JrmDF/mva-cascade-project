@@ -1,27 +1,79 @@
 # Imports
+from data.checkpoints import load_checkpoint, save_checkpoint
 from data.dataset import SyndromeDataset
 from model.decoder import Decoder
 from simulate.bb import BB_CODES
 
+from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
 from torch.utils.data import DataLoader
 import torch.nn.functional as F
 from torch.optim import AdamW
-
-import numpy as np
 import torch
+
+from pathlib import Path
+import numpy as np
+import argparse
+import math
 import os
 
+
+parser = argparse.ArgumentParser(description="Train a neural decoder on a BB code.")
+parser.add_argument("--code", default="bb72", choices=list(BB_CODES))
+parser.add_argument("--p", type=float, default=0.001, help="target physical error rate")
+parser.add_argument("--p-start", type=float, default=0.001, help="error rate at the start of the curriculum")
+parser.add_argument("--channels", type=int, default=16)
+parser.add_argument("--depth", type=int, default=3)
+parser.add_argument("--batch-size", type=int, default=128)
+parser.add_argument("--steps", type=int, default=80000)
+parser.add_argument("--warmump-steps", type=int, default=1000)
+parser.add_argument("--max-steps", type=int, default=50000)
+parser.add_argument("--steps", type=int, default=80000)
+parser.add_argument("--lr", type=float, default=3e-3)
+parser.add_argument("--seed", type=int, default=0)
+parser.add_argument("--log-every", type=int, default=50)
+parser.add_argument("--save-every", type=int, default=1000)
+parser.add_argument("--out", default=None, help="output folder")
+args = parser.parse_args()
+
 # Hyperparameters
-DEPTH = 3
-CHANNELS = 16
-BATCH_SIZE = 128
-NOISE_RATE = 0.001
-CODE = BB_CODES["bb72"]
-LEARNING_RATE = 3e-3
+CODE = BB_CODES[args.code]
+NOISE_RATE = args.p
+P_START = args.p_start
+CHANNELS = args.channels
+DEPTH = args.depth
+BATCH_SIZE = args.batch_size
+NUM_STEPS = args.steps
+WARMUP_STEPS = args.warmup_steps
+MAX_STEPS = args.max_steps
+LEARNING_RATE = args.lr
+SEED = args.seed
+LOG_EVERY = args.log_every
+SAVE_EVERY = args.save_every
+OUT = Path(args.out or f"runs/{args.code}_p{args.p}_c{args.channels}_d{args.depth}_s{args.seed}")
+
+HOLD = NUM_STEPS // 100
+RAMP = HOLD
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-NUM_STEPS = 1000
-LOG_EVERY = 50
-SEED = 0
+
+
+# lr scheduler
+def cosine_schedule(step, warmup_steps, max_steps, peak):
+    """Linear warmup during the first `warmup_steps` steps then cosine decay down to 10% of the peak over `max_steps` steps"""
+    if step < warmup_steps:
+        return peak * (step + 1) / warmup_steps
+    elif step < max_steps:
+        progress = (step - warmup_steps) / (max_steps - warmup_steps)
+        return peak * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * progress)))
+    else:
+        return 0.1 * peak
+
+# three-stage curriculum
+def noise_rate_curriculum(step, p_start, p_target, hold, ramp, levels=20):
+    if step < hold:
+        return p_start
+    level = min(levels, 1 + (step - hold) * levels // ramp)
+    return p_start + (p_target - p_start) * level / levels
+
 
 torch.manual_seed(SEED)
 np.random.seed(SEED)
@@ -31,16 +83,29 @@ torch.set_num_threads(os.cpu_count() or 1)
 dataset = SyndromeDataset(CODE, rounds=CODE.d, p=NOISE_RATE, batch_size=BATCH_SIZE, seed=SEED)
 loader = DataLoader(dataset, batch_size=None)
 model = Decoder(code=CODE, channels=CHANNELS, depth=DEPTH).to(DEVICE)
+ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(0.999), use_buffers=True)
 optim = AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=0.01)
+scheduler = torch.optim.lr_scheduler.LambdaLR(optim, lr_lambda = lambda step: cosine_schedule(step, warmup_steps=WARMUP_STEPS, max_steps=MAX_STEPS, peak=LEARNING_RATE))
+
+# configuring load and save
+CKPT = Path(OUT) / "last.pt"
+config = dict(code="bb72", channels=CHANNELS, depth=DEPTH, p=NOISE_RATE, steps=NUM_STEPS, seed=SEED)
+
+start_step, launch = 0, 0
+if CKPT.exists():
+    start_step, launch = load_checkpoint(CKPT, model, ema, optim, DEVICE)
+    print(f"Reprise au pas {start_step}")
+
+dataset.seed = 1000 * SEED + launch
+data = iter(loader)
 
 # Training loop
 model.train()
-running_loss = 0
-running_fail = 0
-for step, (x, y) in enumerate(loader):
+running_loss = running_fail = 0
+for step in range(start_step, NUM_STEPS):
 
-    if step >= NUM_STEPS:
-        break
+    dataset.p = noise_rate_curriculum(step, 0.1 * NOISE_RATE, NOISE_RATE, HOLD, RAMP)
+    x, y = next(data)
 
     # conversion
     x = x.to(DEVICE).long()
@@ -56,9 +121,19 @@ for step, (x, y) in enumerate(loader):
     # backward pass
     optim.zero_grad()
     loss.backward()
+    _ = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
     optim.step()
+    scheduler.step()
 
+    # exponential moving average
+    if step >= HOLD + RAMP:
+        ema.update_parameters(model)
+
+    # saving model
+    if (step + 1) % SAVE_EVERY == 0 or step + 1 == NUM_STEPS:
+        save_checkpoint(CKPT, step + 1, launch, model, ema, optim, config)
+
+    # printing loss evolution 
     if (step + 1) % LOG_EVERY == 0:
         print(f"STEP {step + 1} | Loss: {running_loss.item():.4f} | Failure rate: {running_fail.item():.4f}")
         running_loss = running_fail = 0.0
-
