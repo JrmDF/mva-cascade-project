@@ -20,11 +20,19 @@ parser.add_argument("--max-shots", type=int, default=1_000_000)
 parser.add_argument("--target-failures", type=int, default=400)
 parser.add_argument("--seed", type=int, default=123456)
 parser.add_argument("--csv", default="results/eval.csv")
+parser.add_argument("--paper", action="store_true", help="BP-OSD settings of the paper (reference [44])")
 args = parser.parse_args()
 
 code = BB_CODES[args.code]
 rounds = code.d
-name = f"bposd_it{args.iterations}_cs{args.osd_order}"
+if args.paper:
+    name = "bposd_paper"
+    settings = dict(max_iterations=30, check_update="ProductSum", schedule="Flooding", llr_history="final",
+                    osd_method="OSD_CS", osd_order=60)
+else:
+    name = f"bposd_it{args.iterations}_cs{args.osd_order}"
+    settings = dict(max_iterations=args.iterations, min_sum_normalization=0.875,
+                    osd_method="OSD_CS", osd_order=args.osd_order)
 
 out = Path(args.csv)
 out.parent.mkdir(parents=True, exist_ok=True)
@@ -36,8 +44,7 @@ with open(out, "a", newline="") as f:
     for p in args.ps:
         memory_circuit = memory(code, rounds, "depolarizing", p)
         # the decoder reads the error mechanisms and their probabilities from the circuit
-        decoder = ldpc.BpOsdDecoder(memory_circuit.circuit, max_iterations=args.iterations,
-                                    min_sum_normalization=0.875, osd_method="OSD_CS", osd_order=args.osd_order)
+        decoder = ldpc.BpOsdDecoder(memory_circuit.circuit, **settings)
         sample = memory_circuit.sampler(1_000_000 * args.seed)      # same seed as SyndromeDataset
         shots = failures = 0
         t0 = time.time()
