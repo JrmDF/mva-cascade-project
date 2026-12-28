@@ -53,6 +53,7 @@ if __name__ == "__main__":
     parser.add_argument("checkpoint")
     parser.add_argument("--code", default=None, choices=list(BB_CODES), help="default: the training code")
     parser.add_argument("--ps", type=float, nargs="+", default=[0.001, 0.002, 0.003, 0.004, 0.0055, 0.007])
+    parser.add_argument("--rounds", type=int, default=None, help="default: the code distance")
     parser.add_argument("--batch-size", type=int, default=2048)
     parser.add_argument("--max-shots", type=int, default=1_000_000)
     parser.add_argument("--target-failures", type=int, default=400)
@@ -63,7 +64,7 @@ if __name__ == "__main__":
     ckpt = torch.load(args.checkpoint, map_location="cpu")
     code_name = args.code or ckpt["config"]["code"]
     code = BB_CODES[code_name]
-    rounds = code.d
+    rounds = args.rounds or code.d
     model, config, step = load_model(args.checkpoint, code)
 
     out = Path(args.csv)
