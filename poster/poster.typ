@@ -1,5 +1,6 @@
 // ---- theme
 #import "@preview/aatts:0.2.0": constants, poster
+#import "@preview/cades:0.3.1": qr-code
 
 // ---- partials
 #import "partials/architecture.typ": pipeline, block-diagram
@@ -20,6 +21,11 @@
   title: block(width: 100%)[
     #v(-1em)
     #set par(justify: false)
+    #place(top + right, dy: -3.35cm, align(center, stack(
+    spacing: 0.12em,
+    qr-code("https://github.com/JrmDF/mva-cascade-project", width: 5.2cm, error-correction: "M"),
+    text(size: 0.24em, weight: "regular")[GitHub repository],
+    )))
     #align(center)[
       #set par(leading: 0.3em)
       #text(size: 0.68em)[Scalable Neural Decoders for Practical \ Fault-Tolerant Quantum Computation] \
