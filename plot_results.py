@@ -43,9 +43,13 @@ def percent(p):
     return f"{100 * p:g} %"
 
 
-# Figure 1: failure rate relative to BP-OSD
-rate = np.array([[np.divide(*neural[a][b]) for b in p_test] for a in p_train])
-ratio = rate / np.array([np.divide(*bposd[b]) for b in p_test])
+# Figure 1: logical error rate relative to BP-OSD
+def p_l(data, p):
+    failures, shots = data[p]
+    return logical_error_rate(failures / shots, k=12, rounds=6)
+
+
+ratio = np.array([[p_l(neural[a], b) / p_l(bposd, b) for b in p_test] for a in p_train])
 
 fig, ax = plt.subplots(figsize=(6.4, 4.4), layout="constrained")
 image = ax.imshow(ratio, cmap="viridis_r", norm=LogNorm(1, 30), origin="lower", aspect="auto")
@@ -59,10 +63,9 @@ ax.set_xticks(range(len(p_test)), map(percent, p_test))
 ax.set_yticks(range(len(p_train)), map(percent, p_train))
 ax.set_xlabel("Error rate at test time")
 ax.set_ylabel("Error rate during training")
-ax.set_title("Training on noisier data helps at every error rate", loc="left", fontsize=12)
 ax.spines[:].set_visible(False)
 ax.tick_params(length=0)
-bar = fig.colorbar(image, label="Failure rate relative to BP-OSD (lower is better)")
+bar = fig.colorbar(image, label="$P_L$ relative to BP-OSD (our settings)")
 bar.set_ticks([1, 2, 5, 10, 20], labels=["1×", "2×", "5×", "10×", "20×"])
 bar.minorticks_off()
 fig.savefig(FIGURES / "heatmap.png")
@@ -88,7 +91,6 @@ if "bposd_paper" in baselines:
 ax.set_yscale("log")
 ax.set_xlabel("Physical error rate at test time (%)")
 ax.set_ylabel("Logical error rate $P_L$ (per qubit, per round)")
-ax.set_title("Neural decoders and BP-OSD on the BB72 code", loc="left", fontsize=12)
 ax.grid(axis="y", color="0.9")
 ax.set_axisbelow(True)
 ax.legend(frameon=False, loc="lower right", fontsize=9)
