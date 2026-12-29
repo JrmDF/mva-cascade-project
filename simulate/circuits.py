@@ -7,7 +7,7 @@ import numpy as np
 import stim
 
 from .base import Code, Op, Schedule
-from .noise import KIND, append, apply_noise, map_instructions
+from .noise import KIND, append, apply_noise
 
 
 @dataclass(frozen=True, eq=False)
@@ -25,10 +25,7 @@ class MemoryCircuit:
     observables: np.ndarray  # (k, num_data) uint8: the Z support of each observable
 
     def dem(self, decompose: bool = False) -> stim.DetectorErrorModel:
-        """Return the detector error model; `decompose` splits errors into graph-like parts.
-
-        The PAULI_CHANNEL_2 of the na10 model enters as independent errors.
-        """
+        """Return the detector error model; `decompose` splits errors into graph-like parts."""
         return self.circuit.detector_error_model(
             decompose_errors=decompose, approximate_disjoint_errors=True
         )
@@ -37,18 +34,6 @@ class MemoryCircuit:
         """Return a circuit sampler: shots -> (detection events, observable flips)."""
         sampler = self.circuit.compile_detector_sampler(seed=seed)
         return lambda shots: sampler.sample(shots, separate_observables=True)
-
-    def keep_detectors(self, basis: int) -> stim.Circuit:
-        """Return the circuit with only the detectors of the checks of one basis (0 = X, 1 = Z).
-
-        The Relay-BP baseline decodes the Z-check detectors of a BB circuit: `basis=1`.
-        """
-
-        def keep(out: stim.Circuit, op: stim.CircuitInstruction) -> None:
-            if op.name != "DETECTOR" or op.gate_args_copy()[3] == basis:
-                out.append(op)
-
-        return map_instructions(self.circuit, keep)
 
 
 def moments(layers: Sequence[Op]) -> stim.Circuit:

@@ -1,13 +1,12 @@
-from torch.utils.data import IterableDataset, get_worker_info
+import numpy as np
 import torch
+from torch.utils.data import IterableDataset, get_worker_info
 
 from simulate.circuits import memory
 
-import numpy as np
-
 
 def to_frames(events, coords, code):
-    
+    """Arrange the detection events as (shots, rounds + 1, checks): 0 = no detector, 1 = no event, 2 = event."""
     x, y, t, _ = coords.T
     check = y * code.m + x
 
@@ -18,6 +17,7 @@ def to_frames(events, coords, code):
 
 
 class SyndromeDataset(IterableDataset):
+    """Endless batches of simulated (syndrome frames, logical flips). Changing `p` rebuilds the circuit."""
 
     def __init__(self, code, rounds, p, batch_size, seed=0):
         super().__init__()
@@ -41,10 +41,9 @@ class SyndromeDataset(IterableDataset):
                 circuit = memory(self.code, self.rounds, "depolarizing", current_p)
                 sample = circuit.sampler(1_000_000 * self.seed + 1000 * worker + builds)
                 builds += 1
-            
+
             events, flips = sample(self.batch_size)
             x = torch.from_numpy(to_frames(events, circuit.detector_coords, self.code))
             y = torch.from_numpy(flips)
-            
-            yield x, y
 
+            yield x, y

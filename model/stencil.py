@@ -1,12 +1,11 @@
+import numpy as np
+import torch
 import torch.nn.functional as F
 from torch import nn
-import torch
-
-import numpy as np
 
 
 def neighbor_tables(code):
-
+    """The 6 data qubits of each check and the 6 checks of each data qubit, in a translation-invariant order."""
     a, b = code.a_terms, code.b_terms
     lm = code.l * code.m
 
@@ -51,6 +50,7 @@ def message_order(neighbors):
 
 
 class StencilConv(nn.Module):
+    """Each site sums messages from its 6 neighbors over 2 rounds. The weights depend on the tap, not on the site."""
     perm: torch.Tensor
     inverse: torch.Tensor
 

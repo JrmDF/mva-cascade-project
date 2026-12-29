@@ -1,14 +1,16 @@
-from data.dataset import SyndromeDataset
-from model.decoder import Decoder
-from simulate.bb import BB_CODES
+"""Evaluate a trained decoder over a range of physical error rates and append the counts to a CSV file."""
 
-from torch.optim.swa_utils import AveragedModel
-import torch
-
-from pathlib import Path
 import argparse
 import csv
 import time
+from pathlib import Path
+
+import torch
+from torch.optim.swa_utils import AveragedModel
+
+from data.dataset import SyndromeDataset
+from model.decoder import Decoder
+from simulate.bb import BB_CODES
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 USE_CUDA = DEVICE.type == "cuda"
@@ -58,7 +60,7 @@ if __name__ == "__main__":
     parser.add_argument("--max-shots", type=int, default=1_000_000)
     parser.add_argument("--target-failures", type=int, default=400)
     parser.add_argument("--seed", type=int, default=123456, help="must differ from the training seeds")
-    parser.add_argument("--csv", default="results/eval.csv")
+    parser.add_argument("--csv", default="results/neural.csv")
     args = parser.parse_args()
 
     ckpt = torch.load(args.checkpoint, map_location="cpu")
@@ -77,8 +79,9 @@ if __name__ == "__main__":
         for p in args.ps:
             t0 = time.time()
             shots, failures = count_failures(model, code, rounds, p, args.batch_size, args.seed, args.max_shots, args.target_failures)
-            writer.writerow([args.checkpoint, config["code"], config["p"], step, code_name, rounds, p, args.seed, shots, failures])
+            writer.writerow([Path(args.checkpoint).parent.name, config["code"], config["p"], step,
+                             code_name, rounds, p, args.seed, shots, failures])
             f.flush()
             p_block = failures / shots
-            p_l = logical_error_rate(p_block, k=12, rounds=rounds)
+            p_l = logical_error_rate(p_block, k=len(code.z_basis), rounds=rounds)
             print(f"p: {p:.4f} | {failures}/{shots} | P_block: {p_block:.2e} | P_L: {p_l:.2e} | {shots / (time.time() - t0):.0f} shots/s")

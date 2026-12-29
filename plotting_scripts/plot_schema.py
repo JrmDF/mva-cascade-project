@@ -71,7 +71,8 @@ for t in range(ROUNDS):
 ax = panels[2]
 ax.set_xlim(0, 1)
 ax.set_ylim(0, 1)
-ax.add_patch(FancyBboxPatch((0.06, 0.50), 0.88, 0.40, boxstyle="round,pad=0,rounding_size=0.05", facecolor="#E2F1EF", edgecolor=TEAL, linewidth=2))
+ax.add_patch(FancyBboxPatch((0.06, 0.50), 0.88, 0.40, boxstyle="round,pad=0,rounding_size=0.05",
+                            facecolor="#E2F1EF", edgecolor=TEAL, linewidth=2))
 ax.text(0.5, 0.70, "neural\nnetwork", ha="center", va="center", fontsize=17, color="#124E46")
 ax.add_patch(FancyArrowPatch((0.5, 0.48), (0.5, 0.34), arrowstyle="-|>", mutation_scale=20, color=GREY, linewidth=2))
 ax.text(0.5, 0.17, "logical qubit\nflipped?", ha="center", va="center", fontsize=17, color="#2B3A4A")

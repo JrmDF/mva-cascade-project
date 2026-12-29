@@ -40,7 +40,7 @@ class BivariateBicycle:
     qubits 0 to lm - 1 form the L block and lm to 2lm - 1 the R block. Checks 0 to lm - 1 are
     the X checks and lm to 2lm - 1 the Z checks. Node (i, j) of block b (L or X = 0, R or Z = 1)
     has index b * lm + i * m + j and site (x, y) = (j, b * l + i), so a frame indexed [y, x]
-    lists the nodes in index order. The Z logicals load from a precomputed file in `codes/cache`,
+    lists the nodes in index order. The Z logicals load from a precomputed file in `cache`,
     sorted by translation class. `d` is the code distance from Bravyi et al.; the code does not compute it.
     """
 

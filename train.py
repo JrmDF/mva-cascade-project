@@ -1,22 +1,21 @@
-# Imports
+"""Train a neural decoder on simulated syndromes. Running the same command again resumes from the last checkpoint."""
+
+import argparse
+import math
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+from torch.optim import AdamW
+from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
+from torch.utils.data import DataLoader
+
 from data.checkpoints import load_checkpoint, save_checkpoint
 from data.dataset import SyndromeDataset
 from model.decoder import Decoder
 from simulate.bb import BB_CODES
-
-from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
-from torch.utils.data import DataLoader
-import torch.nn.functional as F
-from torch.optim import AdamW
-import torch
-
-from pathlib import Path
-import numpy as np
-import argparse
-import math
-import time
-import os
-
 
 parser = argparse.ArgumentParser(description="Train a neural decoder on a BB code.")
 parser.add_argument("--code", default="bb72", choices=list(BB_CODES))
@@ -56,9 +55,8 @@ HAS_BF16 = USE_CUDA and torch.cuda.is_bf16_supported(including_emulation=False)
 AMP_DTYPE = torch.bfloat16 if HAS_BF16 else torch.float16
 
 
-# lr scheduler
 def cosine_schedule(step, warmup_steps, max_steps, peak):
-    """Linear warmup during the first `warmup_steps` steps then cosine decay down to 10% of the peak over `max_steps` steps"""
+    """Linear warmup over `warmup_steps`, then cosine decay to 10 % of the peak at `max_steps`."""
     if step < warmup_steps:
         return peak * (step + 1) / warmup_steps
     elif step < max_steps:
@@ -67,8 +65,9 @@ def cosine_schedule(step, warmup_steps, max_steps, peak):
     else:
         return 0.1 * peak
 
-# three-stage curriculum
+
 def noise_rate_curriculum(step, p_start, p_target, hold, ramp, levels=20):
+    """Three stages: hold at p_start, ramp up to p_target in `levels` steps, stay at p_target."""
     if step < hold:
         return p_start
     level = min(levels, 1 + (step - hold) * levels // ramp)
@@ -88,14 +87,14 @@ scaler = torch.amp.GradScaler(DEVICE.type, enabled=USE_CUDA and not HAS_BF16)
 if USE_CUDA:
     model.compile()
 
-# configuring load and save
-CKPT = Path(OUT) / "last.pt"
+# Resume from the last checkpoint, with new random data
+CKPT = OUT / "last.pt"
 config = vars(args)
 
 start_step, launch = 0, 0
 if CKPT.exists():
     start_step, launch = load_checkpoint(CKPT, model, ema, optim, DEVICE)
-    print(f"Reprise au pas {start_step}")
+    print(f"Resuming at step {start_step}")
 
 dataset.seed = 1000 * SEED + launch
 data = iter(loader)
@@ -143,7 +142,7 @@ for step in range(start_step, NUM_STEPS):
     if (step + 1) % SAVE_EVERY == 0 or step + 1 == NUM_STEPS:
         save_checkpoint(CKPT, step + 1, launch, model, ema, optim, config)
 
-    # printing loss evolution 
+    # printing loss evolution
     if (step + 1) % LOG_EVERY == 0:
         loss_value, fail_value = running_loss.item(), running_fail.item()
         speed = LOG_EVERY * BATCH_SIZE / (time.time() - t0)

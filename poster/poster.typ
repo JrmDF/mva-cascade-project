@@ -2,10 +2,6 @@
 #import "@preview/aatts:0.2.0": constants, poster
 
 // ---- partials
-#import "partials/helpers.typ": gap, meta
-#import "partials/plugins.typ": qr
-#import "partials/content.typ": byline, imrad-table, references
-#import "partials/displays.typ": quoted
 #import "partials/architecture.typ": pipeline, block-diagram
 
 #show: poster.theme.style.with(paper: "a1")
@@ -37,19 +33,14 @@
     #grid(
       columns: (1fr, 2fr, 1fr),
       align: (left + horizon, center + horizon, right + horizon),
-      // Logo gauche (MVA)
       image("assets/logo_mva.png", width: 100%),
-      
-      // Centre : Nom, email, et affiliation/projet
       stack(
         dir: ttb,
-        spacing: 0.8em, // <-- augmentez si besoin (ex: 1em)
+        spacing: 0.8em,
         align(center)[#text(weight: "bold", size: 1.3em)[Jérémy Saura-Del Fabbro]],
         align(center)[#text(fill: luma(100), size: 0.9em)[jeremy.saura\@ens-paris-saclay.fr]],
-        align(center)[#meta[Master MVA — ENS Paris-Saclay | Deep Learning project · 2026]],
+        align(center)[#text(weight: "light", fill: constants.palette.grey.medium)[Master MVA, ENS Paris-Saclay | Deep Learning project 2026-2027]],
       ),
-      
-      // Logo droite (ENS Paris-Saclay) - pensez à adapter le nom du fichier
       image("assets/logo_ens.png", width: 100%),
     )
   ],
@@ -116,7 +107,7 @@
         columns: (auto, auto, auto),
         align: (left, right, right),
         inset: (x: 0.5em, y: 0.4em),
-        table.header[][*Paper*][*Ours*],
+        table.header[][Paper][Ours],
         [Channels between blocks], [$H <= 512$], [$H = 32$],
         [Channels inside a block], [$H\/4$], [$2 H$],
         [Number of blocks], [#sym.lt.eq 14], [6],
@@ -148,7 +139,7 @@
   #align(center, table(
     columns: 4,
     align: (left, right, right, right),
-    table.header[$P_L$ at a noise level of][*0.1 %*][*0.2 %*][*0.3 %*],
+    table.header[$P_L$ at a noise level of][0.1 %][0.2 %][0.3 %],
     [BP-OSD, paper's settings], [$2.4 dot 10^(-5)$], [$2.8 dot 10^(-4)$], [$1.2 dot 10^(-3)$],
     [Our decoder (0.55 %, seed 0)], [$1.4 dot 10^(-6)$], [$2.1 dot 10^(-5)$], [$1.4 dot 10^(-4)$],
     [Cascade (read off a plot)], [$8 dot 10^(-7)$], [$1.0 dot 10^(-5)$], [$6.6 dot 10^(-5)$],
@@ -186,10 +177,9 @@
   == References
 
   #show bibliography: set text(size: 0.54em)
-  #references(title: none)
+  #bibliography("assets/references.bib", style: "ieee", title: none)
 ]
 
-// `body` is a variable, main.typ reuses it (w/ `hero`) for the preview
 #show: poster.layouts.base.with(..hero, columns: 2)
 
 #body

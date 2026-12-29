@@ -9,8 +9,7 @@ apart.
 
 Moments. TICKs separate the moments of a circuit. A moment holds operations of one kind: gates
 (H, CX, CZ), measurements (M, MX) or resets (R, RX), each on its own qubits. I marks qubits that
-idle: it may join a moment of any kind, and si1000 gives it the idle noise of that moment. The
-memory builder forms moments greedily: a layer of the schedule joins the current moment when its
+idle: it may join a moment of any kind. The memory builder forms moments greedily: a layer of the schedule joins the current moment when its
 qubits are disjoint from the moment's qubits and the kinds agree. Moments never span the data
 reset, `prepare`, a round, `readout` or the data measurement.
 """
@@ -20,7 +19,7 @@ from collections.abc import Callable
 import numpy as np
 import stim
 
-NOISE_MODELS = ("depolarizing", )
+NOISE_MODELS = ("depolarizing",)
 
 _ANNOTATIONS = ("TICK", "DETECTOR", "OBSERVABLE_INCLUDE", "QUBIT_COORDS", "SHIFT_COORDS")
 _FLIP = {"R": "X_ERROR", "M": "X_ERROR", "RX": "Z_ERROR", "MX": "Z_ERROR"}
@@ -29,13 +28,8 @@ _FLIP = {"R": "X_ERROR", "M": "X_ERROR", "RX": "Z_ERROR", "MX": "Z_ERROR"}
 Rule = Callable[[stim.Circuit, stim.CircuitInstruction], None]
 
 
-def apply_noise(
-    circuit: stim.Circuit, noise: str, p: float, num_data: int, seed: int = 0
-) -> stim.Circuit:
-    """Return `circuit` with the channels of `noise` at rate p inserted.
-
-    `seed` fixes the per-qubit multipliers of the inhomogeneous model; other models ignore it.
-    """
+def apply_noise(circuit: stim.Circuit, noise: str, p: float, num_data: int) -> stim.Circuit:
+    """Return `circuit` with the channels of `noise` at rate p inserted."""
     match noise:
         case "depolarizing":
             return map_instructions(circuit, _depolarizing(p, num_data))
@@ -91,6 +85,7 @@ def _depolarizing(p: float, num_data: int) -> Rule:
                 raise ValueError(f"The depolarizing model has no rule for {name}")
 
     return rule
+
 
 # The moment kind of each layer name. An I layer marks idle qubits and joins a moment of any kind.
 KIND = {"I": None, "H": "gate", "CX": "gate", "CZ": "gate"}

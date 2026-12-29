@@ -29,16 +29,15 @@ def wilson(failures, shots, z=1.96):
 
 # one dictionary per training seed: {p_train: {p_test: (failures, shots)}}
 seeds = []
-for files in ([RESULTS / "eval_nn.csv"], sorted(RESULTS.glob("eval_*_s1.csv"))):
+for name in ("neural_seed0.csv", "neural_seed1.csv"):
     results = {}
-    for file in files:
-        for row in read(file):
-            results.setdefault(float(row["p_train"]), {})[float(row["p_test"])] = int(row["failures"]), int(row["shots"])
+    for row in read(RESULTS / name):
+        results.setdefault(float(row["p_train"]), {})[float(row["p_test"])] = int(row["failures"]), int(row["shots"])
     seeds.append(results)
 neural = seeds[0]
 # {decoder: {p_test: (failures, shots)}}
 baselines = {}
-for row in read(RESULTS / "eval.csv"):
+for row in read(RESULTS / "bposd.csv"):
     baselines.setdefault(row["decoder"], {})[float(row["p_test"])] = int(row["failures"]), int(row["shots"])
 bposd = baselines["bposd_it100_cs10"]
 p_train, p_test = sorted(neural), sorted(bposd)

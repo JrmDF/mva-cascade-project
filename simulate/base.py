@@ -13,7 +13,7 @@ Op = tuple[str, np.ndarray]
 class Schedule:
     """The gate layers of a Z-basis memory experiment, apart from the data reset and readout.
 
-    The memory builder groups the layers into moments; see `cascade.simulate.noise`.
+    The memory builder groups the layers into moments; see `simulate.noise`.
 
     Attributes:
         round: one syndrome round. Its measurements fix the value of every check at the start

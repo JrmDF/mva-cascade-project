@@ -1,11 +1,12 @@
+import torch
 import torch.nn.functional as F
 from torch import nn
-import torch
 
 from .stencil import StencilConv
 
 
 class Step(nn.Module):
+    """Stencil convolution, BatchNorm, then an MLP that widens to twice the channels."""
 
     def __init__(self, neighbors, channels, pad):
         super().__init__()
@@ -27,6 +28,7 @@ class Step(nn.Module):
 
 
 class Block(nn.Module):
+    """Residual block on the checks: checks -> data qubits -> checks, scaled by a learned gamma."""
 
     def __init__(self, d2c, c2d, channels):
         super().__init__()
