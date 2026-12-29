@@ -1,0 +1,7 @@
+decoder,train_code,p_train,step,code,rounds,p_test,seed,shots,failures
+/kaggle/working/cascade/bb72_p0.002_s1/last.pt,bb72,0.002,10000,bb72,6,0.001,123456,1001472,258
+/kaggle/working/cascade/bb72_p0.002_s1/last.pt,bb72,0.002,10000,bb72,6,0.002,123456,83968,401
+/kaggle/working/cascade/bb72_p0.002_s1/last.pt,bb72,0.002,10000,bb72,6,0.003,123456,12288,409
+/kaggle/working/cascade/bb72_p0.002_s1/last.pt,bb72,0.002,10000,bb72,6,0.004,123456,4096,438
+/kaggle/working/cascade/bb72_p0.002_s1/last.pt,bb72,0.002,10000,bb72,6,0.0055,123456,2048,736
+/kaggle/working/cascade/bb72_p0.002_s1/last.pt,bb72,0.002,10000,bb72,6,0.007,123456,2048,1354
