@@ -27,10 +27,14 @@ def wilson(failures, shots, z=1.96):
     return center - half, center + half
 
 
-# {p_train: {p_test: (failures, shots)}}
-neural = {}
-for row in read(RESULTS / "eval_nn.csv"):
-    neural.setdefault(float(row["p_train"]), {})[float(row["p_test"])] = int(row["failures"]), int(row["shots"])
+# one dictionary per training seed: {p_train: {p_test: (failures, shots)}}
+seeds = []
+for name in ("eval_nn.csv", "eval_nn_s1.csv"):
+    results = {}
+    for row in read(RESULTS / name):
+        results.setdefault(float(row["p_train"]), {})[float(row["p_test"])] = int(row["failures"]), int(row["shots"])
+    seeds.append(results)
+neural = seeds[0]
 # {decoder: {p_test: (failures, shots)}}
 baselines = {}
 for row in read(RESULTS / "eval.csv"):
@@ -49,7 +53,12 @@ def p_l(data, p):
     return logical_error_rate(failures / shots, k=12, rounds=6)
 
 
-ratio = np.array([[p_l(neural[a], b) / p_l(bposd, b) for b in p_test] for a in p_train])
+def mean_p_l(a, b):
+    """Geometric mean over the training seeds that exist for this p_train."""
+    return np.exp(np.mean([np.log(p_l(results[a], b)) for results in seeds if a in results]))
+
+
+ratio = np.array([[mean_p_l(a, b) / p_l(bposd, b) for b in p_test] for a in p_train])
 
 fig, ax = plt.subplots(figsize=(6.4, 4.4), layout="constrained")
 image = ax.imshow(ratio, cmap="viridis_r", norm=LogNorm(1, 30), origin="lower", aspect="auto")
@@ -75,11 +84,15 @@ fig, ax = plt.subplots(figsize=(6.4, 4.8), layout="constrained")
 colors = plt.cm.viridis_r(np.linspace(0.2, 1, len(p_train)))
 
 
+def interval(data, p):
+    """Lower and upper P_L of the 95 % confidence interval."""
+    return [logical_error_rate(v, k=12, rounds=6) for v in wilson(*data[p])]
+
+
 def curve(data, **style):
     x = np.array(sorted(data))
-    y = np.array([np.divide(*data[p]) for p in x])
-    low, high = np.transpose([wilson(*data[p]) for p in x])
-    y, low, high = (np.array([logical_error_rate(v, k=12, rounds=6) for v in values]) for values in (y, low, high))
+    y = np.array([p_l(data, p) for p in x])
+    low, high = np.transpose([interval(data, p) for p in x])
     ax.errorbar(100 * x, y, yerr=[y - low, high - y], capsize=2, linewidth=1.8, markersize=5, **style)
 
 
@@ -95,3 +108,24 @@ ax.grid(axis="y", color="0.9")
 ax.set_axisbelow(True)
 ax.legend(frameon=False, loc="lower right", fontsize=9)
 fig.savefig(FIGURES / "curves.png")
+
+# Figure 3: the main message, one test error rate, both training seeds
+TEST = 0.001
+fig, ax = plt.subplots(figsize=(6.4, 4.4), layout="constrained")
+for results, marker, shift, label in zip(seeds, "os", (-0.006, 0.006), ("Neural decoder, seed 0", "Neural decoder, seed 1")):
+    x = np.array(sorted(results))
+    y = np.array([p_l(results[a], TEST) for a in x])
+    low, high = np.transpose([interval(results[a], TEST) for a in x])
+    ax.errorbar(100 * x + shift, y, yerr=[y - low, high - y], linestyle="none", marker=marker, markersize=7, capsize=3,
+                color="#440154" if marker == "o" else "#2A9D8F", label=label)
+for name, color, label in (("bposd_paper", "#D1495B", "BP-OSD, paper's settings"), ("bposd_it100_cs10", "black", "BP-OSD, our settings")):
+    ax.axhline(p_l(baselines[name], TEST), color=color, linestyle="--", linewidth=1.8, label=label)
+    ax.axhspan(*interval(baselines[name], TEST), color=color, alpha=0.1, linewidth=0)
+ax.set_yscale("log")
+ax.set_xticks([100 * a for a in p_train], [f"{100 * a:g}" for a in p_train])
+ax.set_xlabel("Error rate during training (%)")
+ax.set_ylabel(f"$P_L$ at a test error rate of {percent(TEST)}")
+ax.grid(axis="y", color="0.9")
+ax.set_axisbelow(True)
+fig.legend(loc="outside lower center", ncols=2, frameon=False, fontsize=9)
+fig.savefig(FIGURES / "training_noise.png")
