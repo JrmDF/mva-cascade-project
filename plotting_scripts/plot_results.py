@@ -60,7 +60,7 @@ def mean_p_l(a, b):
 
 ratio = np.array([[mean_p_l(a, b) / p_l(bposd, b) for b in p_test] for a in p_train])
 
-fig, ax = plt.subplots(figsize=(6.4, 4.4), layout="constrained")
+fig, ax = plt.subplots(figsize=(4.3, 3.6), layout="constrained")
 image = ax.imshow(ratio, cmap="viridis_r", norm=LogNorm(1, 30), origin="lower", aspect="auto")
 for i, a in enumerate(p_train):
     for j, b in enumerate(p_test):
@@ -74,7 +74,7 @@ ax.set_xlabel("Error rate at test time")
 ax.set_ylabel("Error rate during training")
 ax.spines[:].set_visible(False)
 ax.tick_params(length=0)
-bar = fig.colorbar(image, label="$P_L$ relative to BP-OSD (our settings)")
+bar = fig.colorbar(image, label="$P_L$ relative to BP-OSD (our settings)", location="top", aspect=30)
 bar.set_ticks([1, 2, 5, 10, 20], labels=["1×", "2×", "5×", "10×", "20×"])
 bar.minorticks_off()
 fig.savefig(FIGURES / "heatmap.png")
@@ -111,8 +111,8 @@ fig.savefig(FIGURES / "curves.png")
 
 # Figure 3: the main message, one test error rate, both training seeds
 TEST = 0.001
-fig, ax = plt.subplots(figsize=(6.4, 4.4), layout="constrained")
-for results, marker, shift, label in zip(seeds, "os", (-0.006, 0.006), ("Neural decoder, seed 0", "Neural decoder, seed 1")):
+fig, ax = plt.subplots(figsize=(3.9, 3.8), layout="constrained")
+for results, marker, shift, label in zip(seeds, "os", (-0.006, 0.006), ("Ours, seed 0", "Ours, seed 1")):
     x = np.array(sorted(results))
     y = np.array([p_l(results[a], TEST) for a in x])
     low, high = np.transpose([interval(results[a], TEST) for a in x])
@@ -127,5 +127,5 @@ ax.set_xlabel("Error rate during training (%)")
 ax.set_ylabel(f"$P_L$ at a test error rate of {percent(TEST)}")
 ax.grid(axis="y", color="0.9")
 ax.set_axisbelow(True)
-fig.legend(loc="outside lower center", ncols=2, frameon=False, fontsize=9)
+fig.legend(loc="outside lower center", ncols=2, frameon=False, fontsize=10)
 fig.savefig(FIGURES / "training_noise.png")

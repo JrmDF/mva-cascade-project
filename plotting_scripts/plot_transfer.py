@@ -28,7 +28,7 @@ STYLE = {
     ("bb144", 6): ("#D1495B", "^", "-", "BB144, 6 rounds"),
     ("bb144", 12): ("#E08E45", "D", "--", "BB144, 12 rounds"),
 }
-fig, ax = plt.subplots(figsize=(6.4, 4.4), layout="constrained")
+fig, ax = plt.subplots(figsize=(5.8, 3.0), layout="constrained")
 x = 100 * np.array(P_TEST)
 for (code, rounds), (color, marker, line, label) in STYLE.items():
     y = [logical_error_rate(rates[code, rounds][p], k=12, rounds=rounds) if rates[code, rounds][p] < 0.99 else np.nan for p in P_TEST]
@@ -42,8 +42,7 @@ ax.plot(x, [logical_error_rate(p, k=12, rounds=6) for p in nothing], color="0.45
 ax.set_yscale("log")
 ax.set_xticks(x)
 ax.set_xlabel("Physical error rate at test time (%)")
-ax.set_ylabel("Logical error rate $P_L$ (per qubit, per round)")
-ax.set_title("The decoder transfers to longer experiments, not to a larger code", loc="left", fontsize=12)
+ax.set_ylabel("Logical error rate $P_L$")
 ax.grid(axis="y", color="0.9")
 ax.set_axisbelow(True)
 fig.legend(loc="outside lower center", ncols=2, frameon=False, fontsize=9)
