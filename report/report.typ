@@ -45,18 +45,17 @@
 
 #let introduction(work) = [
   
-  Quantum computing promises to overcome classical computers on certain problems
-  such as finding the prime factors of a large composite integer. However, quantum computers suffer from inherent physical noise which prevents the algorithms to run properly and thus to reach a quantum advantage. That is why quantum error correction (QEC) is necessary to have a fault-tolerant quantum computer which can perform logical transformations at low logical error rates.
+  Quantum computers promise to outperform classical ones on certain problems, such as finding the prime factors of a large integer. However, they suffer from physical noise, which prevents algorithms from running properly. Quantum error correction (QEC) is therefore necessary to perform logical operations at low error rates.
 
-  A QEC code, denoted $[[n, k, d]]$, protects $k$ logical qubits by spreading them over $n$ physical ones. As we cannot read the qubits without disturbing them, we retrieve error information by repeatedly measuring parity checks on small groups over multiple rounds. More precisely, the parity of each check will potentially be flipped when the physical qubits, whose are associated to it, suffer from errors. The checks that change between two rounds then form the syndrome which will be read by the decoder to predict if a logical qubit flipped or not.
+  A QEC code, denoted $[[n, k, d]]$, protects $k$ logical qubits by spreading them over $n$ physical ones. Its distance $d$ is the smallest number of physical errors that can flip a logical qubit without being seen. As we cannot read the qubits without disturbing them, we retrieve error information by repeatedly measuring parity checks on small groups of qubits. If an error occur on a data qubit, it can flip the parity of the checks it belongs to. The checks that change between two rounds then form the syndrome, which the decoder reads to predict whether each logical qubit was flipped.
 
-  In practice, a decoder needs to be both accurate and fast in order to interpret syndrome measurements and perform correction in real time. However, actual classical decoders do not meet both of these conditions: either they have convergence issues @poulin2008iterativedecodingsparsequantum, or they are too slow for practical fault-tolerant quantum computation @PhysRevResearch.2.043423.
+  In practice, a decoder needs to be both accurate and fast enough to correct errors in real time. Belief propagation (BP) is fast but often fails to converge on quantum codes @poulin2008iterativedecodingsparsequantum. Adding ordered statistics decoding (BP+OSD) @PhysRevResearch.2.043423 improves its accuracy, but at a significant computational cost.
 
-  That is why #cite(<gu2026scalableneuraldecoderspractical>, form:"prose", style: "apa")~@gu2026scalableneuraldecoderspractical propose to use a neural decoder to simultaneously overcome these two limits. They introduce _Cascade_, a convolutional neural network decoder, that exploits the geometric regularity of QEC codes. In particular, they show that by training their model at a single high noise level, the decoder achieves remarkable error suppresion on bivariate bicycle (BB) codes @Bravyi_2024 accross physical error rates it was not trained for.
+  That is why #cite(<gu2026scalableneuraldecoderspractical>, form:"prose", style: "apa")~@gu2026scalableneuraldecoderspractical propose to use a neural decoder to simultaneously overcome these two limits. They introduce _Cascade_, a convolutional neural network decoder, that exploits the geometric regularity of QEC codes. They train it at a single high noise level and show that it remains accurate on bivariate bicycle (BB) codes @Bravyi_2024 at lower physical error rates, which it was not trained for.
 
-  Nevertheless, they only show results where the error rate at test time is always smaller than the error rate at training time, without showing how the decoder behaves in the opposite case. Therefore, in this work we want to explore if _Cascade_ can decode accuratly in situations it has not experienced before, i.e we want to answer the question: What does a neural decoder generalise to?
+  However, they report only one training noise level for BB codes, and never test the decoder above it. We do not know how much this choice matters, or how the decoder behaves in other conditions. Hence our question: _what does a neural decoder generalise to?_
   
-  For this purpose, we train models, based on the authors' released code, at different error rates on the $[[72, 12, 6]]$ bivariate bicycle code (BB72) and compare its performance with BP+OSD @PhysRevResearch.2.043423, the state-of-the-art classical decoder for qLDCP codes @Panteleev_2022. We show then that neural decoders trained at lower error rates, which do not see complex heavier syndromes during training, perform worse at error correction that models trained at higher error rates. Besides, we investigate the ability of the neural decoder to perform error correction on larger code. We thus show that the performance of our best BB72 decoder drops when tested on the larger $[[144, 12, 12]]$ bivariate bicycle code (BB144).
+  To answer it, we train small models based on the authors' released code at six error rates on the $[[72, 12, 6]]$ code (BB72), and compare them with BP+OSD. Even when tested at 0.1 % noise, the models trained at 0.1 % make 8 to 10 times more errors than those trained at 0.55 %. We also test our decoder, without retraining, in two new settings. Its error per round barely changes when the experiment lasts twice as long, but its predictions are poor on the larger $[[144, 12, 12]]$ code (BB144).
 
 ]
 
@@ -64,6 +63,8 @@
 #let methods(work, float: true) = [
   
 == The problem
+
+#lorem(20)
 
 == Our work
 
