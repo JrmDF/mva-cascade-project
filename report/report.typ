@@ -146,13 +146,13 @@
 
   The training data is generated on-the-fly using _Stim_~@Gidney_2021, to simulate memory experiments with $R=d=6$ rounds of syndrome extraction. We compute the loss on the 12 outputs with binary cross-entropy and optimize the training using AdamW @loshchilov2019decoupledweightdecayregularization with a $3 times 10^(-3)$ peak learning rate. The training starts with a linear warmup and then follows a cosine scheduling down to 10% of its peak value. We also employ gradient clipping and maintain an exponential moving average (EMA) of model weights with decay rate $beta = 0.999$.
 
-  Because starting training at high noise level may hinder learning, we use a three-stage curriculum as proposed in @gu2026scalableneuraldecoderspractical. First, the model trains at low noise level $p_"start" = 0.1%$ where it only sees low-weight syndromes which are easier to decode (0.1% of total training examples). Second, we linearly anneal the noise level from $p_"start"$ to the target $p_"target"$ over a fixed number of examples (0.1% again).
+  Because starting training at high noise level may hinder learning, we use a three-stage curriculum as proposed in @gu2026scalableneuraldecoderspractical. First, the model trains at low noise level $p_"start" = 0.1%$ where it only sees low-weight syndromes which are easier to decode (1% of total training examples). Second, we linearly anneal the noise level from $p_"start"$ to the target $p_"target"$ over a fixed number of examples (1% again). Third, we continue training at the target noise level $p_"target"$ until convergence.
 
   We trained two seeds for each error rate $p_"target" in [0.1, 0.2, 0.3, 0.4, 0.55, 0.7]%$, making a total of twelve trained models. They all share the same architecture with the same number of parameters, and have all seen the same number of training examples ($10^4$ steps with 1024 examples per step).
 
 == Evaluation
 
-  
+  To evaluate the models, each of them is tested on the same six error rates using the on-the-fly generated data. We stop the evaluation after 400 failures of after $10^9$ shots, which allows to reach the 95% Wilson's score. To evaluate the transfer capability, in time and distance, of the models, we test them on the BB72 code on $R=12$ rounds, and on the BB144 code on $R=6$ and $R=12$ rounds. Finally, we use BP+OSD @PhysRevResearch.2.043423 as a point of comparison with our models, using the settings of the paper (product-sum, 30 iterations, order 60) @gu2026scalableneuraldecoderspractical and ours (min-sum, 100 iterations, order 10).
 
 ]
 
