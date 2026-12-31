@@ -11,7 +11,16 @@
   author: "Jérémy Saura-Del Fabbro",
   date: auto,
 )
+#show ref: set text(lang: "en") // optionnel si besoin
+#set ref(supplement: it => {
+  if it.func() == figure and it.kind == image {
+    "Fig."
+  } else {
+    it.supplement
+  }
+})
 
+#set math.equation(numbering: "(1)", supplement: "Eq.")
 
 // ============================================================
 // Header
@@ -47,7 +56,7 @@
   
   Quantum computers promise to outperform classical ones on certain problems, such as finding the prime factors of a large integer. However, they suffer from physical noise, which prevents algorithms from running properly. Quantum error correction (QEC) is therefore necessary to perform logical operations at low error rates.
 
-  A QEC code, denoted $[[n, k, d]]$, protects $k$ logical qubits by spreading them over $n$ physical ones. Its distance $d$ is the smallest number of physical errors that can flip a logical qubit without being seen. As we cannot read the qubits without disturbing them, we retrieve error information by repeatedly measuring parity checks on small groups of qubits. If an error occur on a data qubit, it can flip the parity of the checks it belongs to. The checks that change between two rounds then form the syndrome, which the decoder reads to predict whether each logical qubit was flipped.
+  A QEC code, denoted $[[n, k, d]]$, encodes $k$ logical qubits into $n$ physical ones, protecting against errors up to weight $floor((d-1)/2)$, where $d$ is the code distance. As we cannot read the qubits without disturbing them, we retrieve error information by repeatedly measuring parity checks on small groups of qubits. If an error occur on a data qubit, it can flip the parity of the checks it belongs to. The checks that change between two rounds then form the syndrome, which the decoder reads to predict whether each logical qubit was flipped.
 
   In practice, a decoder needs to be both accurate and fast enough to correct errors in real time. Belief propagation (BP) is fast but often fails to converge on quantum codes @poulin2008iterativedecodingsparsequantum. Adding ordered statistics decoding (BP+OSD) @PhysRevResearch.2.043423 improves its accuracy, but at a significant computational cost.
 
@@ -59,14 +68,34 @@
 
 ]
 
-// the tree (across both columns) and the table float by default, `float: false` keeps them in the flow
+#let decoding(work, float: true) = [
+
+  BB codes are quantum low-density parity check (LDPC) codes, i.e codes that feature a combination of high encoding rates and large distances, constructed on a $ZZ_l times ZZ_m$ torus. Its checks corresponds to its stabilizers ($X$ and $Z$-type) whose connectivities are defined by polynomials over the torus. As the checks of the BB codes have the same neighborhoods up to a translation on the torus, it exhibits a translation symmetry which enables weight-sharing across the code.
+
+  #figure(
+  image("../figures/bb72.png", width: 100%),
+  caption: [The BB72 code on a torus. The lines link one X check to its six data qubits: four neighbours and two distant ones. Every X check follows the same pattern, and Z checks a mirrored one.],
+) <fig-bb72>
+
+  For example, the BB72 code encodes 12 logical qubits in 72 data qubits tiled on a $ZZ_6 times ZZ_6$ torus. It consists of 72 checks (36 $X$-type and 36 $Z$-type stabilizers), each of wich is connected to 6 data qubits (see @fig-bb72).
+
+  To measure the error suppression of a QEC code, we perform a _memory experiment_ which simulates the storage of a logical qubit over time when suffering from physical noise. For this purpose, the logical qubit is initialized in a logical state and then go through $R=d$ rounds of stabilizer measurements to obtain a syndrome. To replicate the noise, we use a circuit-level depolarizing noise model which involves applying a $X$, $Y$ or $Z$ gate, with probability $p/3$, for each idle qubit, gate and measurement of the circuit. $p$ is called the physical error rate and is related to the weight of the syndrome (number of detection events). For example, at $p=0.1%$, around 16 checks are triggered, against 73 at $0.55%$. At the end of the $R$ rounds, a perfect (without noise) projective measurement of the data qubits is made to identify the state of the logical qubit.
+
+  Finally, the learning problem can be summarized as follow. The neural decoder takes as input the syndrome, a $72 times 6$ binary table (72 checks, 6 rounds + final measurement) where 1 indicates a detection event. It outputs a 12 bits vectors indicating for each logical qubit if it has been flipped or not. It therefore corresponds to a multi-label binary classification where the true label is the result of the final measurement.
+
+  We consider that an experiment fails if at the end, one of the 12 predictions is wrong, which gives the block error rate $P_"block"$. This probability is then expressed as an error rate per logical qubit and per round $P_L$ @eq-pl, which is the key metric of our experiments.
+
+  $ P_L = 1/2 (1 - (2 (1 - P_"block")^(1\/k) - 1)^(1\/R)) $ <eq-pl>
+
+] 
+
 #let methods(work, float: true) = [
   
-== The problem
+== Model 
 
-#lorem(20)
+== Training
 
-== Our work
+== Evaluation
 
 ]
 
@@ -93,6 +122,10 @@
 
 #let body = [
   #first-page
+
+  = Decoding as a learning problem
+
+  #decoding("paper")
 
   = Methods
 
