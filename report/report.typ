@@ -4,6 +4,7 @@
 // ---- partials
 #import "partials/plugins.typ": tree
 #import "partials/content.typ": imrad, imrad-table, alpha-table, references
+#import "partials/architecture.typ": block-diagram, teal
 
 #show: article.theme.style.with(header: [Deep Learning project 2026-2027 · Jérémy Saura-Del Fabbro])
 #set document(
@@ -75,7 +76,7 @@
   #figure(
   image("../figures/bb72.png", width: 85%),
   caption: [The BB72 code on a torus. The lines link one X check to its six data qubits: four neighbours and two distant ones. Every X check follows the same pattern, and Z checks a mirrored one.],
-) <fig-bb72>
+  ) <fig-bb72>
 
   For example, the BB72 code encodes 12 logical qubits in 72 data qubits tiled on a $ZZ_6 times ZZ_6$ torus. It has 72 checks (36 $X$-type and 36 $Z$-type stabilizers), each connected to 6 data qubits (see @fig-bb72).
 
@@ -100,9 +101,50 @@
 
 #let methods(work, float: true) = [
   
-== Model 
+== Model
+
+  #figure(
+  grid(
+    columns: (auto, auto),
+    column-gutter: 3em,
+    align: horizon,
+    block-diagram([One residual block], (
+      ([*Conv.* checks #sym.arrow.r qubits], true),
+      ([BN], false),
+      ([MLP $H -> 2H -> H$], false),
+      ([*Conv.* qubits #sym.arrow.r checks], true),
+      ([BN], false),
+      ([MLP $H -> 2H -> H$], false),
+    ), before-sum: $times gamma$, after-sum: [BN], accent: teal, width: 12em),
+    table(
+      columns: 3,
+      align: (left, right, right),
+      table.header[][Paper][Ours],
+      [Channels between blocks, $H$], [#sym.lt.eq 512], [32],
+      [Channels inside a block], [$H\/4$], [$2 H$],
+      [Number of blocks, $L$], [#sym.lt.eq 14], [6],
+      [Parameters (largest model)], [#sym.approx 7 M#super[a]], [0.38 M],
+      [Readout], [mean, MLP], [GRU],
+      [Training examples], [266 M], [10 M],
+      [Optimiser], [Muon, Lion], [AdamW],
+      [Compute], [#sym.lt 100 h, H200], [45 min, T4],
+    ),
+  ),
+  kind: image,
+  placement: top,
+  scope: "parent",
+  caption: [Left: one of the $L$ residual blocks of our decoder. BN is batch normalisation, $gamma$ a learned scale and $H$ the number of channels. Right: differences between the model of the paper and ours. #super[a]Our estimate for $H = 512$ and $L = 14$, from the size per block given by the authors.],
+  ) <fig-model>
+
+  _Cascade_ is designed following three principles. First, errors produce spatially localized syndrome patterns that can be progressively resolved by layers of local processing, this is _locality_. Second, the same decoding rules should apply everywhere since the local structures are indentical, this is _translation equivariance_. Third, information arriving from different directions carries distinct meaning, this is _anisotropy_.
+
+  That is why #cite(<gu2026scalableneuraldecoderspractical>, form:"prose", style: "apa")~@gu2026scalableneuraldecoderspractical propose a model based on convolutional operations that simultaneously satisfy these properties. The model used in the work slightly differs from the description of the paper but is based on the recommandations of the authors' released code @gu2026cascade_repo.
+
+  The model starts by embedding the syndrome into a $H$-dimension representation at each location. They are then processed through $L$ residual blocks performing convolutional operations, firstly from checks to qubits, secondly from qubits to checks (see left @fig-model). These convolutions allow to add the messages of the 6 neighbours of a site over 2 rounds. The weights only depend on the direction, not the position. At the end of the $L$ block, the information is on the checks so a final convolution is applied to transfer it to the data qubits. After summing the vectors over each logical's support, a GRU finally reads the rounds in order and summarises them into a single vector per logical qubit, from which a linear layer predicts whether it was flipped. The same weights are used for every logical qubit and every round, so the number of rounds can vary. The parameters used in this work are reported on @fig-model.
 
 == Training
+
+  
 
 == Evaluation
 
