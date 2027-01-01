@@ -5,6 +5,7 @@
 #import "partials/plugins.typ": tree
 #import "partials/content.typ": imrad, imrad-table, alpha-table, references
 #import "partials/architecture.typ": block-diagram, teal
+#import "@preview/subpar:0.2.2"
 
 #show: article.theme.style.with(header: [Deep Learning project 2026-2027 · Jérémy Saura-Del Fabbro])
 #set document(
@@ -101,56 +102,55 @@
 
 #let methods(work, float: true) = [
   
-== Model
+  == Model
 
-  #figure(
-  grid(
+    #subpar.grid(
     columns: (auto, auto),
     column-gutter: 3em,
-    align: horizon,
-    block-diagram([One residual block], (
+    align: bottom,
+    figure(block-diagram([One residual block], (
       ([*Conv.* checks #sym.arrow.r qubits], true),
       ([BN], false),
       ([MLP $H -> 2H -> H$], false),
       ([*Conv.* qubits #sym.arrow.r checks], true),
       ([BN], false),
       ([MLP $H -> 2H -> H$], false),
-    ), before-sum: $times gamma$, after-sum: [BN], accent: teal, width: 12em),
-    table(
+    ), before-sum: $times gamma$, after-sum: [BN], accent: teal, width: 12em), caption: []), <fig-model-a>,
+    figure(table(
       columns: 3,
       align: (left, right, right),
       table.header[][Paper][Ours],
       [Channels between blocks, $H$], [#sym.lt.eq 512], [32],
       [Channels inside a block], [$H\/4$], [$2 H$],
       [Number of blocks, $L$], [#sym.lt.eq 14], [6],
-      [Parameters (largest model)], [#sym.approx 7 M#super[a]], [0.38 M],
+      [Parameters (largest model)], [#sym.approx 7 M#super[\*]], [0.38 M],
       [Readout], [mean, MLP], [GRU],
       [Training examples], [266 M], [10 M],
       [Optimiser], [Muon, Lion], [AdamW],
       [Compute], [#sym.lt 100 h, H200], [45 min, T4],
-    ),
-  ),
-  kind: image,
+    ), kind: image, caption: []), <fig-model-b>,
   placement: top,
   scope: "parent",
-  caption: [Left: one of the $L$ residual blocks of our decoder. BN is batch normalisation, $gamma$ a learned scale and $H$ the number of channels. Right: differences between the model of the paper and ours. #super[a]Our estimate for $H = 512$ and $L = 14$, from the size per block given by the authors.],
-  ) <fig-model>
+  caption: [(a) One of the $L$ residual blocks of our decoder. BN is batch normalisation, $gamma$ a learned scale and $H$ the number of channels. (b) Differences between the model of the paper and ours. #super[\*]Our estimate for $H = 512$ and $L = 14$, from the size per block given by the authors.],
+  label: <fig-model>,
+  )
+
 
   #cite(<gu2026scalableneuraldecoderspractical>, form: "prose", style: "apa")~@gu2026scalableneuraldecoderspractical design _Cascade_ around three properties. _Locality_: an error only affects the checks close to it, so a stack of local operations can resolve the syndrome step by step. _Translation equivariance_: every site has the same surroundings, so the same rules can be used everywhere on the torus. _Anisotropy_: the direction a message comes from matters, so each direction has its own weights. A convolution has all three. Our model follows the authors' released code @gu2026cascade_repo, which differs slightly from the description in the paper.
 
-  The model first embed the syndrome into a vector of dimension $H$. These vectors go through $L$ residual, each with one convolution from the checks to the data qubits and one back to the checks (see @fig-model, left). In a convolution, each site sums the messages of its 6 neighbours over 2 consecutive rounds. The weights depend on the direction of the neighbour and on the type of site, but not on its position. After the last block, the information is on the checks, so a final convolution transfers it to the data qubits. We then sum the vectors over the support of each logical qubit, i.e. the data qubits that define it. Finally, a GRU reads the rounds in order and summarises them into a single vector per logical qubit, from which a linear layer predicts whether it was flipped.
+  The model first embeds the syndrome into a vector of dimension $H$. These vectors go through $L$ residual blocks, each with one convolution from the checks to the data qubits and one back to the checks (see @fig-model-a). In a convolution, each site sums the messages of its 6 neighbours over 2 consecutive rounds. The weights depend on the direction of the neighbour and on the type of site, but not on its position. After the last block, the information is on the checks, so a final convolution transfers it to the data qubits. We then sum the vectors over the support of each logical qubit, i.e. the data qubits that define it. Finally, a GRU reads the rounds in order and summarises them into a single vector per logical qubit, from which a linear layer predicts whether it was flipped.
   
-  All these weights are shared across positions, rounds and logical qubits. The same model can therefore run on more rounds or on a larger BB code without retraining. The values used in this work are reported in @fig-model (right).
+  All these weights are shared across positions, rounds and logical qubits. The same model can therefore run on more rounds or on a larger BB code without retraining. The values used in this work are reported in @fig-model-b.
 
-== Training
+  == Training
 
   The training data is generated on-the-fly using _Stim_~@Gidney_2021, by simulating memory experiments on BB72 with $R=d=6$ rounds. We minimise the binary cross-entropy over the 12 outputs using AdamW @loshchilov2019decoupledweightdecayregularization with a $3 times 10^(-3)$ peak learning rate. The learning rate starts with a linear warmup and then follows a cosine scheduling down to 10% of its peak value. We also clip the gradients, and evaluate an exponential moving average (EMA) of model weights with decay rate $beta = 0.999$.
 
-  Gu et al. report that training directly at high noise can leave the network at chance level for a long time. We therefore use their three-stage curriculum, without testing its effect ourselves. First, the model trains at low noise level $p_"start" = 0.1%$, where the syndromes are light and easier to decode (1 % of the steps). Second, the noise level increases from $p_"start"$ to the target $p_"target"$ over a fixed number of examples (1% again). Third, training continues at $p_"target"$ for the remaining 98 % of the steps.
+  Gu et al. report that training directly at high noise can leave the network at chance level for a long time. We therefore use their three-stage curriculum, without testing its effect ourselves. First, the model trains at low noise level $p_"start" = 0.1%$, where the syndromes are light and easier to decode (1% of the steps). Second, the noise level increases from $p_"start"$ to the target $p_"target"$ over a fixed number of examples (1% again). Third, training continues at $p_"target"$ for the remaining 98 % of the steps.
 
-  We trained two seeds for each error rate $p_"target" in [0.1, 0.2, 0.3, 0.4, 0.55, 0.7]%$, which gives twelve models. They all share the same architecture and see the same number of training examples ($10^4$ steps of 1024 examples).
+  We trained two seeds for each error rate $p_"target" in {0.1, 0.2, 0.3, 0.4, 0.55, 0.7}%$, which gives twelve models. They all share the same architecture and see the same number of training examples ($10^4$ steps of 1024 examples).
 
-== Evaluation
+  == Evaluation
 
   We test each model at the same six error rates, on newly simulated data. We stop the evaluation after 400 failures or after $10^6$ shots, and report 95 % Wilson confidence intervals. To evaluate the transfer capability, in time and distance, of the models, we also test one model trained at 0.55 % (first seed), without retraining, on BB72 with $R = 12$ rounds and on BB144 with $R = 6$ and $R = 12$ rounds. 
 
@@ -158,9 +158,44 @@
 
 ]
 
-// `figure-width` of the EGA plot, the table floats as in `methods`
 #let results(work, figure-width: 70%, float: true) = [
   
+  == A stronger baseline
+
+  #figure(
+  image("../figures/baseline.png", width: 100%),
+  caption: [Logical error rate on BB72 with 6 rounds. The bars are 95 % confidence intervals. The points of _Cascade_ are read off from Fig. 2. (a) of @gu2026scalableneuraldecoderspractical.],
+  ) <fig-baseline>
+
+  First, we notice that depending on its settings, BP+OSD may lead to significant differences in performance. Indeed, on @fig-baseline we see that our settings (black curve) produce 38 times less errors than the paper's settings (red curve) at 0.1%, and 3.6 times less at 0.7%. This thus indicates that a part of the performance gain reported by the authors on BP+OSD is due to the settings, at least for the BB72 code where _Cascade_ (blue diamonds) is as accurate as our BP+OSD.
+
+  Second, we observe that our model trained at 0.55% (green curve) far outperforms the paper's BP+OSD and even comes close to _Cascade_’s, whilst using a much lower compute budget.
+
+  == Training on nosier data
+
+  #subpar.grid(
+  columns: (auto, auto),
+  column-gutter: 4em,
+  align: bottom,
+  figure(image("../figures/training_noise.png", height: 5.4cm), caption: []), <fig-noise-a>,
+  figure(image("../figures/heatmap.png", height: 5.4cm), caption: []), <fig-noise-b>,
+  placement: bottom,
+  scope: "parent",
+  caption: [Effect of the noise level during training, on BB72 with 6 rounds. (a) Models tested at 0.1 % noise, with 95 % confidence intervals. (b) $P_L$ divided by the $P_L$ of BP+OSD with our settings, averaged over the two seeds (geometric mean). Red frames mark equal training and test noise.],
+  label: <fig-noise>,
+  )
+
+  On @fig-noise-a, we observe that when tested at 0.1% error rate, the models trained at 0.1% make around 9 times more errors than those trained at 0.4% and above. This increase levels off at around 0.4%, beyond that the differences are small. As @fig-noise-b shows, this is also true above the training error rate, the model trained at 0.55% stays at 2 times BP+OSD when tested at 0.7%. Overall, none of our models beat our BP+OSD and produce, at best, 1.8 times more errors than it. 
+
+  == Longer yes, larger no
+
+  As @fig-transfer demonstrates, doubling the number of rounds in the BB72 code experiment barely changes the logical error rate of our neural decoder. Nevertheless, the error explodes when we transfer the same model to the larger BB144 code, no matter how much rounds we do. At 0.1% test error rate, it reaches $8 times 10^(-3)$ and just perform slightly better than no decoding above.
+
+  #figure(
+  image("../figures/transfer.png", width: 100%),
+  caption: [Transfer of one model, trained on BB72 with 6 rounds at 0.55 % noise, to longer experiments and to the larger code BB144, without retraining. The dotted line is the error rate without any decoding. Points where more than 99 % of the experiments fail are left out.],
+  ) <fig-transfer>
+
 ]
 
 #let conclusion(work) = [
