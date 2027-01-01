@@ -13,7 +13,9 @@
   author: "Jérémy Saura-Del Fabbro",
   date: auto,
 )
-#show ref: set text(lang: "en") // optionnel si besoin
+
+// ---- set references
+#show ref: set text(lang: "en")
 #set ref(supplement: it => {
   if it.func() == figure and it.kind == image {
     "Fig."
@@ -171,7 +173,7 @@
 
   Our model trained at 0.55 % (green curve) far outperforms BP+OSD with the settings of the paper. It makes 1.7 to 2.8 times more errors than _Cascade_ between 0.1 % and 0.4 %, although it saw 26 times fewer training examples.
 
-  == Training on noisier data
+  == Training on noisier data <sec-noise>
 
   #subpar.grid(
   columns: (auto, auto),
@@ -204,7 +206,9 @@
 
 #let conclusion(work) = [
 
-  
+  These reults give us some intuition regarding the generalization of a neural decoder. First, if the model is trained at a high enough noise level, it can still decode as accurately at higher error rates. Indeed, the results from @sec-noise shows that a model trained at 0.55% does not produce more errors when tested at 0.7%, while a model trained at 0.1% always results in larger logical error rates. Second, thanks to its design based on convolution operations and a GRU, the model can also handle longer experiments without any loss of performance. Third, when transferred to a larger distance code, the error suppresion of the neural decoder drops and performs only slightly better than no decoding.
+
+  However, these results need to be put into perspective. The models saw a small number of examples during training, due to compute budget limits, compared what #cite(<gu2026scalableneuraldecoderspractical>, form:"prose", style: "apa")~@gu2026scalableneuraldecoderspractical did. Therefore, it would be interesting to see if those results still apply on a larger model. In addition, our models were only trained on the BB72 code, which limits the interpretation of the transfer capability. Perhaps, the neural decoder would be more performant if it was trained on the BB144 code or on both of them.
   
 ]
 
@@ -213,7 +217,6 @@
 // Body
 // ============================================================
 
-// the part that fits on the first page, main.typ shows it in the preview
 #let first-page = [
   = Introduction
 
