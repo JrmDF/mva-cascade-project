@@ -5,7 +5,7 @@ A small PyTorch reimplementation of **Cascade**, the convolutional decoder for q
 It is a project for the Deep Learning course of the MVA master (ENS Paris-Saclay).
 
 The authors train at one high noise level. This project measures what that choice changes, and what the trained decoder
-can do on experiments it has never seen. The [poster](poster/poster.pdf) presents the method and the results.
+can do on experiments it has never seen. The [report](report/report.pdf) and the [poster](poster/poster.pdf) presents the method and the results.
 
 ## Results
 
