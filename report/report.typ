@@ -43,11 +43,11 @@
   authors: [
     #text(weight: "semibold")[Jérémy Saura-Del Fabbro] \
     #context text(size: scales().font.sm, fill: constants.palette.grey.medium)[
-      jeremy.saura\@ens-paris-saclay.fr
+      jeremy.saura\@ens-paris-saclay.fr · Code: #link("https://github.com/JrmDF/mva-cascade-project")[github.com/JrmDF/mva-cascade-project]
     ]
   ],
   abstract: [
-    Quantum computers need error correction, and therefore a decoder that infers from noisy parity checks which errors occurred. _Cascade_, a recent convolutional neural decoder, is trained at a single noise level and reported to outperform the standard BP+OSD decoder. We ask what such a decoder generalises to. We train twelve small models on the $[[72, 12, 6]]$ bivariate bicycle code, at six noise levels, and test each of them at all six. At 0.1 % noise, the models trained at 0.1 % make about 9 times more errors than those trained at 0.4 % and above. Without retraining, a model also handles experiments twice as long with almost no loss, but it fails on the larger $[[144, 12, 12]]$ code. Finally, changing the settings of BP+OSD divides its error rate by up to 38, which makes it about as accurate as _Cascade_ and better than all our models on the small code.
+    Quantum computers need error correction, and therefore a decoder that infers from noisy parity checks which errors occurred. _Cascade_, a recent convolutional neural decoder, is trained at a single noise level and reported to outperform the standard BP+OSD decoder. We ask what such a decoder generalises to. We train twelve small models on the $[[72, 12, 6]]$ bivariate bicycle code, at six noise levels, and test each of them at all six. At 0.1% noise, the models trained at 0.1% make about 9 times more errors than those trained at 0.4% and above. Without retraining, a model also handles experiments twice as long with almost no loss, but it fails on the larger $[[144, 12, 12]]$ code. Finally, changing the settings of BP+OSD divides its error rate by up to 38, which makes it about as accurate as _Cascade_ and better than all our models on the small code.
   ],
 )
 
@@ -64,7 +64,7 @@
 
   In practice, a decoder needs to be both accurate and fast enough to correct errors in real time. Belief propagation (BP) is fast but often fails to converge on quantum codes @poulin2008iterativedecodingsparsequantum. Adding ordered statistics decoding (BP+OSD) @PhysRevResearch.2.043423 improves its accuracy, but at a significant computational cost.
 
-  That is why #cite(<gu2026scalableneuraldecoderspractical>, form:"prose", style: "apa")~@gu2026scalableneuraldecoderspractical propose to use a neural decoder to simultaneously overcome these two limits. They introduce _Cascade_, a convolutional neural network decoder, that exploits the geometric regularity of QEC codes. They train it at a single high noise level and show that it remains accurate on bivariate bicycle (BB) codes @Bravyi_2024 at lower physical error rates, which it was not trained for.
+  That is why #cite(<gu2026scalableneuraldecoderspractical>, form:"prose", style: "apa")~@gu2026scalableneuraldecoderspractical propose to use a neural decoder to simultaneously overcome these two limits. They introduce _Cascade_, a convolutional neural network decoder that exploits the geometric regularity of QEC codes. They train it at a single high noise level and show that it remains accurate on bivariate bicycle (BB) codes @Bravyi_2024 at lower physical error rates, which it was not trained for.
 
   However, they report only one training noise level for BB codes, and never test the decoder above it. We do not know how much this choice matters, or how the decoder behaves in other conditions. Hence our question: _what does a neural decoder generalise to?_
   
@@ -146,17 +146,17 @@
 
   == Training
 
-  The training data is generated on-the-fly using _Stim_~@Gidney_2021, by simulating memory experiments on BB72 with $R=d=6$ rounds. We minimise the binary cross-entropy over the 12 outputs using AdamW @loshchilov2019decoupledweightdecayregularization with a $3 times 10^(-3)$ peak learning rate. The learning rate starts with a linear warmup and then follows a cosine scheduling down to 10% of its peak value. We also clip the gradients, and evaluate an exponential moving average (EMA) of model weights with decay rate $beta = 0.999$.
+  The training data is generated on-the-fly using _Stim_~@Gidney_2021, by simulating memory experiments on BB72 with $R=d=6$ rounds. We minimise the binary cross-entropy over the 12 outputs using AdamW @loshchilov2019decoupledweightdecayregularization with a $3 times 10^(-3)$ peak learning rate. The learning rate starts with a linear warmup and then follows a cosine schedule down to 10% of its peak value. We also clip the gradients, and evaluate an exponential moving average (EMA) of the model weights with decay rate $beta = 0.999$.
 
   Gu et al. report that training directly at high noise can leave the network at chance level for a long time. We therefore use their three-stage curriculum, without testing its effect ourselves. First, the model trains at low noise level $p_"start" = 0.1%$, where the syndromes are light and easier to decode (1% of the steps). Second, the noise level increases from $p_"start"$ to the target $p_"target"$ over a fixed number of examples (1% again). Third, training continues at $p_"target"$ for the remaining 98% of the steps.
 
-  We trained two seeds for each error rate $p_"target" in {0.1, 0.2, 0.3, 0.4, 0.55, 0.7}%$, which gives twelve models. They all share the same architecture and see the same number of training examples ($10^4$ steps of 1024 examples).
+  We train two models for each error rate $p_"target" in {0.1, 0.2, 0.3, 0.4, 0.55, 0.7}%$, with different seeds, which gives twelve models. They all share the same architecture and see the same number of training examples ($10^4$ steps of 1024 examples).
 
   == Evaluation
 
   We test each model at the same six error rates, on newly simulated data. We stop the evaluation after 400 failures or after $10^6$ shots, and report 95% Wilson confidence intervals. To evaluate the transfer capability, in time and distance, of the models, we also test one model trained at 0.55% (first seed), without retraining, on BB72 with $R = 12$ rounds and on BB144 with $R = 6$ and $R = 12$ rounds. 
 
-  We compare our models with BP+OSD @PhysRevResearch.2.043423 on the same circuits, with two sets of settings: those of the paper (product-sum, 30 iterations, order 60) @gu2026scalableneuraldecoderspractical and ours (min-sum, 100 iterations, order 10).
+  We compare our models with BP+OSD @PhysRevResearch.2.043423 on the same circuits, with two sets of settings: those of the paper (product-sum, 30 iterations, order 60) @gu2026scalableneuraldecoderspractical and ours (min-sum, 100 iterations, order 10). For the former, we stop after 200 failures.
 
 ]
 
@@ -169,7 +169,7 @@
   caption: [Logical error rate on BB72 with 6 rounds. The bars are 95% confidence intervals. The points of _Cascade_ are read off from Fig. 2a of @gu2026scalableneuraldecoderspractical.],
   ) <fig-baseline>
 
-  The performance of BP+OSD depends strongly on its settings. As @fig-baseline shows, our settings (black curve) produce 38 times fewer errors than the paper's settings (red curve) at 0.1%, and 3.6 times fewer at 0.7%. They are also about as accurate as Cascade (blue diamonds). On BB72, the accuracy gain that the authors report over BP+OSD therefore comes mostly from the settings of the baseline. We changed the algorithm, the number of iterations and the order at the same time, so we cannot say which one matters most. We did not run BP+OSD on BB144, where the authors report their largest gain, nor compare the speed of the decoders, which is the other argument for _Cascade_.
+  The performance of BP+OSD depends strongly on its settings. As @fig-baseline shows, our settings (black curve) produce 38 times fewer errors than the paper's settings (red curve) at 0.1%, and 3.6 times fewer at 0.7%. They are also about as accurate as _Cascade_ (blue diamonds). On BB72, the accuracy gain that the authors report over BP+OSD therefore comes mostly from the settings of the baseline. We changed the algorithm, the number of iterations and the order at the same time, so we cannot say which one matters most. We did not run BP+OSD on BB144, where the authors report their largest gain, nor compare the speed of the decoders, which is the other argument for _Cascade_.
 
   Our model trained at 0.55% (green curve) far outperforms BP+OSD with the settings of the paper. It makes 1.7 to 2.8 times more errors than _Cascade_ between 0.1% and 0.4%, although it saw 26 times fewer training examples.
 
@@ -187,15 +187,15 @@
   label: <fig-noise>,
   )
 
-  One could expect a model to perform best at the noise level it was trained for. @fig-noise-a demonstrates the opposite at low noise: when tested at 0.1% error rate, the models trained at 0.1% make around 9 times more errors than those trained at 0.4% and above. This gain levels off at around 0.4%, and beyond that the differences are small. @fig-noise-b shows the same trend at every test level. It also answers the question left open by the paper: the decoder still works above its training noise, since the model trained at 0.55% stays at 2 times the error rate of BP+OSD when tested at 0.7%. However, none of our models beats BP+OSD with our settings. The best one makes 1.8 times more errors.
+  One could expect a model to perform best at the noise level it was trained for. @fig-noise-a shows the opposite at low noise: when tested at 0.1% error rate, the models trained at 0.1% make around 9 times more errors than those trained at 0.4% and above. The gain levels off at around 0.4%, and beyond that the differences are small. @fig-noise-b shows the same trend at every test level. It also answers the question left open by the paper: the decoder still works above its training noise, since the model trained at 0.55% stays at 2 times the error rate of BP+OSD when tested at 0.7%. However, none of our models beats BP+OSD with our settings. The best one makes 1.8 times more errors.
 
   A possible explanation is that low noise provides few useful examples. At 0.1%, a syndrome contains about 16 detection events, and most of them are easy to decode, so the loss may quickly become small and teach the model little. At 0.55%, it contains about 73, and the heavy syndromes are the difficult ones: at this noise level, BP+OSD fails on 17% of the heaviest quarter of the syndromes, against 2% of the lightest. As the convolutions are local, what the model learns on these dense syndromes may still apply to sparse ones, while the reverse is less likely. We did not test this explanation. All models have the same training budget, so longer training at low noise might also reduce the gap.
 
   == Longer yes, larger no
 
-  On @fig-transfer, we observe that doubling the number of rounds on BB72 barely changes the logical error rate $P_L$ of our neural decoder. This is consistent with its design: the convolutions and the GRU apply the same weights at every round, and a longer experiment repeats the same local patterns in time.
+  In @fig-transfer, we observe that doubling the number of rounds on BB72 barely changes the logical error rate $P_L$ of our neural decoder. This is consistent with its design: the convolutions and the GRU apply the same weights at every round, and a longer experiment repeats the same local patterns in time.
   
-  Nevertheless, the same model fails on the larger BB144 code, whatever the number of rounds. At 0.1% test error rate, its logical error rate reaches $8 times 10^(-3)$, only 4 times lower than without any decoding. The local connectivity is the same for both codes, so the convolutions see familiar patterns. The step that changes most is the readout. Before the GRU, we sum the vectors over the support of each logical qubit, which contains 6 data qubits on BB72 and 12 on BB144, with different shapes. The GRU and the last layer have only seen sums over 6 qubits, and may not know how to read a sum over 12. A second possible reason is that, with a distance twice as large, the decoder must combine information over a larger region, which BB72 never required. We did not test these explanations. Training directly on BB144 would show whether the same architecture can decode it.
+  Nevertheless, the same model fails on the larger BB144 code, whatever the number of rounds. At 0.1% test error rate, its logical error rate reaches $8 times 10^(-3)$, only 4 times lower than without any decoding. The local connectivity is the same for both codes, so the convolutions see familiar patterns. The step that changes most is the readout. Before the GRU, we sum the vectors over the support of each logical qubit, which contains 6 data qubits on BB72 and 12 on BB144, with different shapes. The GRU and the last layer have only seen sums over 6 qubits, and may not know how to read a sum over 12. A second possible reason is that, with a distance twice as large, the decoder must combine information over a larger region, which BB72 never required. We did not test these explanations. Training directly on BB144 would show whether a model of this size can decode it.
 
   #figure(
   image("../figures/transfer.png", width: 100%),
