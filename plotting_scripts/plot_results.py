@@ -47,7 +47,7 @@ def percent(p):
     return f"{100 * p:g} %"
 
 
-# Figure 1: logical error rate relative to BP-OSD
+# Figure 1: logical error rate relative to BP+OSD
 def p_l(data, p):
     failures, shots = data[p]
     return logical_error_rate(failures / shots, k=12, rounds=6)
@@ -74,7 +74,7 @@ ax.set_xlabel("Error rate at test time")
 ax.set_ylabel("Error rate during training")
 ax.spines[:].set_visible(False)
 ax.tick_params(length=0)
-bar = fig.colorbar(image, label="$P_L$ relative to BP-OSD (our settings)", location="top", aspect=30)
+bar = fig.colorbar(image, label="$P_L$ relative to BP+OSD (our settings)", location="top", aspect=30)
 bar.set_ticks([1, 2, 5, 10, 20], labels=["1×", "2×", "5×", "10×", "20×"])
 bar.minorticks_off()
 fig.savefig(FIGURES / "heatmap.png")
@@ -98,9 +98,9 @@ def curve(data, **style):
 
 for color, marker, a in zip(colors, "osD^vP", p_train):
     curve(neural[a], color=color, marker=marker, label=f"trained at {percent(a)}")
-curve(bposd, color="black", marker="x", linestyle="--", label="BP-OSD, our settings")
+curve(bposd, color="black", marker="x", linestyle="--", label="BP+OSD, our settings")
 if "bposd_paper" in baselines:
-    curve(baselines["bposd_paper"], color="#D1495B", marker="*", linestyle="--", label="BP-OSD, paper's settings")
+    curve(baselines["bposd_paper"], color="#D1495B", marker="*", linestyle="--", label="BP+OSD, paper's settings")
 ax.set_yscale("log")
 ax.set_xlabel("Physical error rate at test time (%)")
 ax.set_ylabel("Logical error rate $P_L$ (per qubit, per round)")
@@ -118,7 +118,7 @@ for results, marker, shift, label in zip(seeds, "os", (-0.006, 0.006), ("Ours, s
     low, high = np.transpose([interval(results[a], TEST) for a in x])
     ax.errorbar(100 * x + shift, y, yerr=[y - low, high - y], linestyle="none", marker=marker, markersize=7, capsize=3,
                 color="#440154" if marker == "o" else "#2A9D8F", label=label)
-for name, color, label in (("bposd_paper", "#D1495B", "BP-OSD, paper's settings"), ("bposd_it100_cs10", "black", "BP-OSD, our settings")):
+for name, color, label in (("bposd_paper", "#D1495B", "BP+OSD, paper's settings"), ("bposd_it100_cs10", "black", "BP+OSD, our settings")):
     ax.axhline(p_l(baselines[name], TEST), color=color, linestyle="--", linewidth=1.8, label=label)
     ax.axhspan(*interval(baselines[name], TEST), color=color, alpha=0.1, linewidth=0)
 ax.set_yscale("log")
@@ -129,3 +129,21 @@ ax.grid(axis="y", color="0.9")
 ax.set_axisbelow(True)
 fig.legend(loc="outside lower center", ncols=2, frameon=False, fontsize=10)
 fig.savefig(FIGURES / "training_noise.png")
+
+# Figure 4: our decoder against the baselines, on the training code
+# Cascade on BB72, read off figure 3a of Gu et al. (positions of the markers in the PDF)
+cascade = {0.001: 8.1e-7, 0.002: 1.04e-5, 0.003: 6.6e-5, 0.004: 2.2e-4, 0.005: 8.0e-4}
+fig, ax = plt.subplots(figsize=(3.9, 3.7), layout="constrained")
+curve(baselines["bposd_paper"], color="#D1495B", marker="s", linestyle="--", label="BP+OSD, paper's settings")
+curve(neural[0.0055], color="#0B8F7F", marker="o", label="Ours (trained at 0.55 %)")
+curve(bposd, color="black", marker="x", linestyle="--", label="BP+OSD, our settings")
+ax.plot([100 * p for p in cascade], list(cascade.values()), linestyle="none", marker="D", markersize=9, markeredgewidth=1.6,
+        markerfacecolor="none", markeredgecolor="#1F77B4", label="Cascade (read off a plot)")
+ax.set_yscale("log")
+ax.set_xticks([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7])
+ax.set_xlabel("Physical error rate at test time (%)")
+ax.set_ylabel("Logical error rate $P_L$")
+ax.grid(axis="y", color="0.9")
+ax.set_axisbelow(True)
+fig.legend(loc="outside lower center", ncols=1, frameon=False, fontsize=10)
+fig.savefig(FIGURES / "baseline.png")
