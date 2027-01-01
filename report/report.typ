@@ -47,7 +47,7 @@
     ]
   ],
   abstract: [
-    We rarely read a scientific article from its first word to its last. Researchers look for the question, the answer, and the evidence, and they expect to find each in common places. The IMRaD structure of Introduction, Methods, Results, and Discussion fixes those places structurally. It is abstract enough to be applied across disciplines. In this short paper, we condense the advice of two writing handbooks and three studies of scientific writing into one question and a small set of moves per section, and we illustrate the Results section with a worked example from a study of language models. Each section answers exactly one question of the reader: why the work matters, how it was done, what it found, and what that means. A writer can check a draft against these four questions paragraph by paragraph, and the same scheme carries over to a talk, a poster, and a thesis.
+    Quantum computers need error correction, and therefore a decoder that infers from noisy parity checks which errors occurred. _Cascade_, a recent convolutional neural decoder, is trained at a single noise level and reported to outperform the standard BP+OSD decoder. We ask what such a decoder generalises to. We train twelve small models on the $[[72, 12, 6]]$ bivariate bicycle code, at six noise levels, and test each of them at all six. At 0.1 % noise, the models trained at 0.1 % make about 9 times more errors than those trained at 0.4 % and above. Without retraining, a model also handles experiments twice as long with almost no loss, but it fails on the larger $[[144, 12, 12]]$ code. Finally, changing the settings of BP+OSD divides its error rate by up to 38, which makes it about as accurate as _Cascade_ and better than all our models on the small code.
   ],
 )
 
@@ -165,7 +165,7 @@
   == A stronger baseline
 
   #figure(
-  image("../figures/baseline.png", width: 100%),
+  image("../figures/baseline.png", width: 85%),
   caption: [Logical error rate on BB72 with 6 rounds. The bars are 95% confidence intervals. The points of _Cascade_ are read off from Fig. 2a of @gu2026scalableneuraldecoderspractical.],
   ) <fig-baseline>
 
